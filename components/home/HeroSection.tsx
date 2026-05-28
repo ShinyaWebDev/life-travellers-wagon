@@ -1,14 +1,18 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import Link from 'next/link';
-import WagonSVG from '@/components/ui/WagonSVG';
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import WagonSVG from "@/components/ui/WagonSVG";
 
 /* ─── Scene Layers ─── */
 
 function CloudsLayer() {
   return (
-    <svg viewBox="0 0 2880 160" className="w-full" preserveAspectRatio="xMidYMid meet">
+    <svg
+      viewBox="0 0 2880 160"
+      className="w-full"
+      preserveAspectRatio="xMidYMid meet"
+    >
       {[
         { cx: 120, cy: 55, rx: 110, ry: 38 },
         { cx: 220, cy: 40, rx: 70, ry: 25 },
@@ -25,7 +29,15 @@ function CloudsLayer() {
         { cx: 2500, cy: 60, rx: 125, ry: 42 },
         { cx: 2750, cy: 45, rx: 95, ry: 33 },
       ].map((c, i) => (
-        <ellipse key={i} cx={c.cx} cy={c.cy} rx={c.rx} ry={c.ry} fill="white" opacity={0.07 + (i % 3) * 0.02} />
+        <ellipse
+          key={i}
+          cx={c.cx}
+          cy={c.cy}
+          rx={c.rx}
+          ry={c.ry}
+          fill="white"
+          opacity={0.07 + (i % 3) * 0.02}
+        />
       ))}
     </svg>
   );
@@ -53,7 +65,11 @@ function MountainsLayer() {
 function TreesLayer() {
   const trees: { x: number; h: number; w: number }[] = [];
   for (let i = 0; i < 60; i++) {
-    trees.push({ x: i * 50 + (i % 3) * 15, h: 55 + (i % 4) * 20, w: 22 + (i % 3) * 8 });
+    trees.push({
+      x: i * 50 + (i % 3) * 15,
+      h: 55 + (i % 4) * 20,
+      w: 22 + (i % 3) * 8,
+    });
   }
   return (
     <svg viewBox="0 0 2880 120" className="w-full" preserveAspectRatio="none">
@@ -61,7 +77,7 @@ function TreesLayer() {
         <polygon
           key={i}
           points={`${t.x},120 ${t.x + t.w / 2},${120 - t.h} ${t.x + t.w},120`}
-          fill={i % 5 === 0 ? '#3B4E2A' : '#2E3D1F'}
+          fill={i % 5 === 0 ? "#3B4E2A" : "#2E3D1F"}
           opacity={0.7 + (i % 3) * 0.1}
         />
       ))}
@@ -91,8 +107,8 @@ export default function HeroSection() {
     let cancelled = false;
 
     async function init() {
-      const { gsap } = await import('gsap');
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      const { gsap } = await import("gsap");
+      const { ScrollTrigger } = await import("gsap/ScrollTrigger");
 
       // Guard: component may have unmounted while we were awaiting the imports.
       // Without this check ctx would be set up and never reverted → duplicate
@@ -113,7 +129,8 @@ export default function HeroSection() {
         gsap.set(wagonRef.current, { x: -wagonW - 60 });
 
         // Page-load text reveal
-        const lines = heroTextRef.current?.querySelectorAll<HTMLElement>('.hero-line');
+        const lines =
+          heroTextRef.current?.querySelectorAll<HTMLElement>(".hero-line");
         if (lines && lines.length > 0) {
           gsap.from(lines, {
             y: 50,
@@ -121,23 +138,58 @@ export default function HeroSection() {
             duration: 1,
             stagger: 0.25,
             delay: 0.2,
-            ease: 'power3.out',
+            ease: "power3.out",
           });
         }
 
         if (isMobile) {
-          // On mobile: restore wagon to its natural position (no scroll anim)
-          // and reveal the CTA after the text lands.
-          gsap.set(wagonRef.current, { x: 0 });
-          gsap.to(ctaRef.current, { opacity: 1, y: 0, duration: 0.8, delay: 1.2 });
+          // On mobile: wagon drives in from the left and parks at the right
+          // edge (fully visible). Wheels spin in sync. CTA fades in after
+          // the wagon arrives.
+          const endX = vw - wagonW - 16; // 16px margin from right edge
+          const mobileDist = endX - (-wagonW - 160); // total pixels traveled
+          const mobileRotations = mobileDist / (2 * Math.PI * 24);
+
+          gsap.to(wagonRef.current, {
+            x: endX,
+            duration: 2,
+            delay: 0.3,
+            ease: "power2.out",
+          });
+
+          if (leftWheelRef.current) {
+            gsap.to(leftWheelRef.current, {
+              rotation: 360 * mobileRotations,
+              transformOrigin: "50% 50%",
+              duration: 2,
+              delay: 0.3,
+              ease: "power2.out",
+            });
+          }
+          if (rightWheelRef.current) {
+            gsap.to(rightWheelRef.current, {
+              rotation: 360 * mobileRotations,
+              transformOrigin: "50% 50%",
+              duration: 2,
+              delay: 0.3,
+              ease: "power2.out",
+            });
+          }
+
+          gsap.to(ctaRef.current, {
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+            delay: 2.6,
+          });
           return;
         }
 
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top top',
-            end: '+=200%',
+            start: "top top",
+            end: "+=200%",
             scrub: 1.5,
             pin: pinRef.current,
             anticipatePin: 1,
@@ -146,34 +198,62 @@ export default function HeroSection() {
         });
 
         // Wagon travels across the full viewport
-        tl.fromTo(wagonRef.current, { x: -wagonW - 60 }, { x: vw + 80, ease: 'none' }, 0);
+        tl.fromTo(
+          wagonRef.current,
+          { x: -wagonW - 60 },
+          { x: vw + 80, ease: "none" },
+          0,
+        );
 
         // Wheel rotation (circumference ≈ 2π × 24px radius)
         const dist = vw + wagonW + 140;
         const rotations = dist / (2 * Math.PI * 24);
 
         if (leftWheelRef.current) {
-          tl.to(leftWheelRef.current, { rotation: 360 * rotations, transformOrigin: '50% 50%', ease: 'none' }, 0);
+          tl.to(
+            leftWheelRef.current,
+            {
+              rotation: 360 * rotations,
+              transformOrigin: "50% 50%",
+              ease: "none",
+            },
+            0,
+          );
         }
         if (rightWheelRef.current) {
-          tl.to(rightWheelRef.current, { rotation: 360 * rotations, transformOrigin: '50% 50%', ease: 'none' }, 0);
+          tl.to(
+            rightWheelRef.current,
+            {
+              rotation: 360 * rotations,
+              transformOrigin: "50% 50%",
+              ease: "none",
+            },
+            0,
+          );
         }
 
         // Parallax layers
-        if (cloudsRef.current)   tl.to(cloudsRef.current,   { x: -(vw * 0.35), ease: 'none' }, 0);
-        if (mountainsRef.current) tl.to(mountainsRef.current, { x: -(vw * 0.12), ease: 'none' }, 0);
-        if (treesRef.current)    tl.to(treesRef.current,    { x: -(vw * 0.22), ease: 'none' }, 0);
+        if (cloudsRef.current)
+          tl.to(cloudsRef.current, { x: -(vw * 0.35), ease: "none" }, 0);
+        if (mountainsRef.current)
+          tl.to(mountainsRef.current, { x: -(vw * 0.12), ease: "none" }, 0);
+        if (treesRef.current)
+          tl.to(treesRef.current, { x: -(vw * 0.22), ease: "none" }, 0);
 
         // Road dash animation
         if (roadDashRef.current) {
-          tl.to(roadDashRef.current, { strokeDashoffset: -900, ease: 'none' }, 0);
+          tl.to(
+            roadDashRef.current,
+            { strokeDashoffset: -900, ease: "none" },
+            0,
+          );
         }
 
         // CTA fades in from 75% of scroll
         tl.fromTo(
           ctaRef.current,
           { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' },
+          { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" },
           0.75,
         );
 
@@ -188,9 +268,9 @@ export default function HeroSection() {
 
     init();
     return () => {
-      cancelled = true;   // Prevent init() from setting up if still in-flight
-      ctx?.revert();      // Tear down GSAP context (reverts all inline styles &
-                          // kills ScrollTrigger instances) if init() completed
+      cancelled = true; // Prevent init() from setting up if still in-flight
+      ctx?.revert(); // Tear down GSAP context (reverts all inline styles &
+      // kills ScrollTrigger instances) if init() completed
     };
   }, []);
 
@@ -200,8 +280,9 @@ export default function HeroSection() {
         ref={pinRef}
         className="relative w-full overflow-hidden"
         style={{
-          height: '100vh',
-          background: 'linear-gradient(180deg, #071325 0%, #0E1D38 35%, #1B2A4A 70%, #1E3052 100%)',
+          height: "100vh",
+          background:
+            "linear-gradient(180deg, #071325 0%, #0E1D38 35%, #1B2A4A 70%, #1E3052 100%)",
         }}
       >
         {/* Stars */}
@@ -222,7 +303,10 @@ export default function HeroSection() {
         </div>
 
         {/* Clouds */}
-        <div ref={cloudsRef} className="absolute top-0 left-0 w-[200%] pointer-events-none">
+        <div
+          ref={cloudsRef}
+          className="absolute top-0 left-0 w-[200%] pointer-events-none"
+        >
           <CloudsLayer />
         </div>
 
@@ -230,15 +314,15 @@ export default function HeroSection() {
         <div
           ref={heroTextRef}
           className="absolute left-0 right-0 text-center px-6 z-10 pointer-events-none"
-          style={{ top: '12%' }}
+          style={{ top: "12%" }}
         >
           <h1
             className="hero-line text-cream leading-none block"
             style={{
-              fontFamily: 'var(--font-noto-sans-jp), sans-serif',
-              fontSize: 'clamp(3rem, 10vw, 8rem)',
+              fontFamily: "var(--font-noto-sans-jp), sans-serif",
+              fontSize: "clamp(3rem, 10vw, 8rem)",
               fontWeight: 700,
-              letterSpacing: '0.05em',
+              letterSpacing: "0.05em",
             }}
           >
             人生は旅。
@@ -246,9 +330,9 @@ export default function HeroSection() {
           <h2
             className="hero-line text-amber block mt-2"
             style={{
-              fontFamily: 'var(--font-bebas-neue), sans-serif',
-              fontSize: 'clamp(2rem, 7vw, 6rem)',
-              letterSpacing: '0.3em',
+              fontFamily: "var(--font-bebas-neue), sans-serif",
+              fontSize: "clamp(2rem, 7vw, 6rem)",
+              letterSpacing: "0.3em",
             }}
           >
             Still on the way.
@@ -256,9 +340,9 @@ export default function HeroSection() {
           <p
             className="hero-line text-warm-gray mt-6 tracking-widest block"
             style={{
-              fontFamily: 'var(--font-noto-sans-jp), sans-serif',
-              fontSize: 'clamp(0.7rem, 1.5vw, 1rem)',
-              letterSpacing: '0.25em',
+              fontFamily: "var(--font-noto-sans-jp), sans-serif",
+              fontSize: "clamp(0.7rem, 1.5vw, 1rem)",
+              letterSpacing: "0.25em",
             }}
           >
             40代。シドニー在住。人生という旅を語るポッドキャスト。
@@ -269,7 +353,7 @@ export default function HeroSection() {
         <div
           ref={mountainsRef}
           className="absolute left-0 w-[200%] pointer-events-none"
-          style={{ bottom: '19%' }}
+          style={{ bottom: "19%" }}
         >
           <MountainsLayer />
         </div>
@@ -278,17 +362,31 @@ export default function HeroSection() {
         <div
           ref={treesRef}
           className="absolute left-0 w-[200%] pointer-events-none"
-          style={{ bottom: '19%' }}
+          style={{ bottom: "19%" }}
         >
           <TreesLayer />
         </div>
 
         {/* Road */}
-        <div className="absolute bottom-0 left-0 right-0 pointer-events-none" style={{ height: '20%' }}>
-          <svg viewBox="0 0 1440 130" preserveAspectRatio="none" className="w-full h-full">
+        <div
+          className="absolute bottom-0 left-0 right-0 pointer-events-none"
+          style={{ height: "20%" }}
+        >
+          <svg
+            viewBox="0 0 1440 130"
+            preserveAspectRatio="none"
+            className="w-full h-full"
+          >
             <rect x="0" y="0" width="1440" height="130" fill="#0D1117" />
             {/* Road edge lines */}
-            <line x1="0" y1="8" x2="1440" y2="8" stroke="#2D3A4A" strokeWidth="3" />
+            <line
+              x1="0"
+              y1="8"
+              x2="1440"
+              y2="8"
+              stroke="#2D3A4A"
+              strokeWidth="3"
+            />
             {/* Centre dashes */}
             <line
               ref={roadDashRef}
@@ -308,7 +406,7 @@ export default function HeroSection() {
         <div
           ref={wagonRef}
           className="absolute z-20 pointer-events-none"
-          style={{ bottom: '18.5%', left: 0 }}
+          style={{ bottom: "18.5%", left: 0 }}
         >
           <WagonSVG
             width={240}
@@ -322,15 +420,17 @@ export default function HeroSection() {
         <div
           ref={ctaRef}
           className="absolute left-0 right-0 flex justify-center z-30"
-          style={{ bottom: '5%', opacity: 0 }}
+          style={{ bottom: "5%", opacity: 0 }}
         >
           <Link
             href="/episodes"
             className="group inline-flex items-center gap-3 px-10 py-4 border border-amber text-amber tracking-widest text-sm hover:bg-amber hover:text-navy transition-all duration-300"
-            style={{ fontFamily: 'var(--font-noto-sans-jp), sans-serif' }}
+            style={{ fontFamily: "var(--font-noto-sans-jp), sans-serif" }}
           >
             エピソードを聴く
-            <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+            <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+              →
+            </span>
           </Link>
         </div>
       </div>
